@@ -7,7 +7,7 @@ import dayjs from 'dayjs'
 import relativeTime from 'dayjs/plugin/relativeTime'
 import { useMemo } from 'react'
 import { EntityInfo, IEntityMinimal } from '../../core'
-import { getEntityDetailPath } from './EntityLink'
+import { EntityAddLink, getEntityDetailPath } from './EntityLink'
 import { useListEntity } from '../../utils/index-client'
 import { MdAdd, MdChat } from 'react-icons/md'
 import { useOngokuApp } from '../../providers/OngokuAppProvider'
@@ -148,16 +148,11 @@ export const EntityList = <E extends IEntityMinimal>(props: { entityInfo: Entity
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
                         <Title order={2}>{entityInfo.getNameFriendly()} List</Title>
                         <div style={{ display: 'flex', gap: '8px' }}>
-                            <Button
-                                style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
-                                onClick={() => {
-                                    // Generate the add path manually since param types might not match
-                                    const path = `/svc/${entityInfo.namespace.service}/ent/${entityInfo.namespace.entity}/add`
-                                    router.push(path)
-                                }}
-                            >
-                                <MdAdd size={16} /> Add New
-                            </Button>
+                            <EntityAddLink entityInfo={entityInfo}>
+                                <Button style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                                    <MdAdd size={16} /> Add New
+                                </Button>
+                            </EntityAddLink>
                             <Button
                                 variant="outline"
                                 style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
