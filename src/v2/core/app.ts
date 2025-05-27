@@ -25,7 +25,7 @@ import * as scalars from "./scalars";
  * App
  * * * * * */
 
-export interface IApp {
+export interface IAppInfo {
   getName(): Name;
   getNameFriendly(): string;
 
@@ -47,7 +47,7 @@ export interface IApp {
   getEntityMethods(namespace: IEntityNamespace): IMethod[];
 }
 
-export interface AppReq {
+export interface AppInfoReq {
   name: Name;
   services: ServiceReq[];
   entityInfos: EntityInfoReq[];
@@ -56,7 +56,7 @@ export interface AppReq {
   methods: MethodReq[];
 }
 
-export class App implements IApp {
+export class AppInfo implements IAppInfo {
   name: Name;
 
   services: Service[] = [];
@@ -71,7 +71,7 @@ export class App implements IApp {
   enumsMap: Record<string, Enum> = {};
   methodsMap: Record<string, Method<IMethodNamespace>> = {};
 
-  constructor(req: AppReq) {
+  constructor(req: AppInfoReq) {
     this.name = req.name;
 
     req.services.forEach((elem) => {
@@ -253,13 +253,13 @@ interface ITypeInfo<T extends ITypeMinimal = any> {
   fields: IField[];
   getField(name: string): IField;
   getTypeName(r: T): string;
-  getEmptyObject(appInfo: App): Omit<T, MetaFieldKeys>;
+  getEmptyObject(appInfo: AppInfo): Omit<T, MetaFieldKeys>;
 }
 
 export interface TypeInfoReq<T extends ITypeMinimal = any> {
   namespace: TypeNamespaceReq;
   fields: FieldReq[];
-  getEmptyObjectFunc?: (appInfo: App) => Omit<T, MetaFieldKeys>;
+  getEmptyObjectFunc?: (appInfo: AppInfo) => Omit<T, MetaFieldKeys>;
 }
 
 export class TypeInfo<T extends ITypeMinimal = any> implements ITypeInfo<T> {
@@ -286,11 +286,11 @@ export class TypeInfo<T extends ITypeMinimal = any> implements ITypeInfo<T> {
     return r.id;
   }
 
-  getEmptyObject(appInfo: App): Omit<T, MetaFieldKeys> {
+  getEmptyObject(appInfo: AppInfo): Omit<T, MetaFieldKeys> {
     return this.getEmptyObjectFunc(appInfo);
   }
 
-  getEmptyObjectFunc = (appInfo: App): Omit<T, MetaFieldKeys> => {
+  getEmptyObjectFunc = (appInfo: AppInfo): Omit<T, MetaFieldKeys> => {
     return {} as T;
   };
 }
@@ -358,7 +358,7 @@ interface IDtype<T = any> {
   name: Name;
   kind: IFieldKind;
   namespace?: IEntityNamespace | ITypeNamespace | IEnumNamespace;
-  getEmptyValue(appInfo: App): T | undefined | null;
+  getEmptyValue(appInfo: AppInfo): T | undefined | null;
 }
 
 // TypeToNamespace is a type that takes a type and returns the namespace type.
@@ -415,7 +415,7 @@ export class Dtype<T = any> implements IDtype {
     }
   }
 
-  getEmptyValue(appInfo: App): T | undefined | null {
+  getEmptyValue(appInfo: AppInfo): T | undefined | null {
     // Only point in getting the empty value is for nested fields
     switch (this.kind) {
       case ForeignEntityKind:
@@ -464,7 +464,7 @@ interface IEntityInfo<E extends IEntityMinimal> {
   actions: IEntityAction[];
   associations: IEntityAssociation[];
   getTypeNamespace(): ITypeEntityNamespace;
-  getTypeInfo(appInfo: App): TypeInfo<E>;
+  getTypeInfo(appInfo: AppInfo): TypeInfo<E>;
   getName(): Name;
   getNameFriendly(): string;
   getEntityName(r: E): string;
@@ -505,7 +505,7 @@ export class EntityInfo<E extends IEntityMinimal> implements IEntityInfo<E> {
     return ns as ITypeEntityNamespace;
   }
 
-  getTypeInfo(appInfo: App): TypeInfo<E> {
+  getTypeInfo(appInfo: AppInfo): TypeInfo<E> {
     return appInfo.getTypeInfo<E>(
       this.getTypeNamespace().toRaw() as TypeNamespaceReq
     );
@@ -964,69 +964,10 @@ export interface TimestampCondition extends GenericCondition<Date> {}
 export interface IDCondition extends GenericCondition<scalars.ID> {}
 export interface EmailCondition extends GenericCondition<scalars.Email> {}
 
-/* * * * * *
- * AI generated
- * * * * * */
-
-/**
- * Ongoku-specific configuration
- */
-export interface OngokuConfig {
-  apiEndpoint?: string;
-  authToken?: string;
-}
-
-/**
- * Ongoku-specific App extension
- */
-export class OngokuApp extends App {
-  // Additional Ongoku-specific state
-  private _initialized: boolean = false;
-  readonly apiEndpoint?: string;
-  readonly authToken?: string;
-
-  constructor(req: AppReq, config?: OngokuConfig) {
-    super(req);
-    this.apiEndpoint = config?.apiEndpoint;
-    this.authToken = config?.authToken;
-  }
-
-  // Getter methods for Ongoku-specific state
-  get isInitialized(): boolean {
-    return this._initialized;
-  }
-
-  // Setter methods for Ongoku-specific state
-  setInitialized(value: boolean): void {
-    this._initialized = value;
-  }
-
-  // Create a simplified clone for immutability
-  clone(): OngokuApp {
-    const newApp = new OngokuApp(
-      {
-        name: this.name,
-        services: [],
-        entityInfos: [],
-        typeInfos: [],
-        enums: [],
-        methods: [],
-      },
-      {
-        apiEndpoint: this.apiEndpoint,
-        authToken: this.authToken,
-      }
-    );
-
-    newApp.setInitialized(this._initialized);
-    return newApp;
-  }
-}
-
 /**
  * Helper to create a default minimal AppReq
  */
-export const createDefaultAppReq = (name = "ongoku"): AppReq => ({
+export const createDefaultAppReq = (name = "ongoku"): AppInfoReq => ({
   name: new Name(name),
   services: [],
   entityInfos: [],

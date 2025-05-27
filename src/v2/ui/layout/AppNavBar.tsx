@@ -1,6 +1,6 @@
 import { NavLink, Tooltip, Text, Group, Box } from "@mantine/core";
-import { App, Service } from "../../core";
-import { useApp } from "../../providers/index-client";
+import { AppInfo, Service } from "../../core";
+import { useOngokuApp } from "../../providers/index-client";
 import { addBaseURL } from "../../utils";
 import { FiExternalLink } from "react-icons/fi";
 import { useAuth } from "../../providers/index-client";
@@ -10,7 +10,7 @@ import React from "react";
 
 export const AppNavBar = (props: {}) => {
   // Get the app
-  const { ongokuApp, loading, error } = useApp();
+  const { appInfo, loading, error } = useOngokuApp();
   
   // Handle loading state
   if (loading) {
@@ -22,7 +22,7 @@ export const AppNavBar = (props: {}) => {
   }
   
   // Handle error state
-  if (error || !ongokuApp) {
+  if (error || !appInfo) {
     return (
       <div style={{ padding: "16px" }}>
         <Text color="red">Error loading application data</Text>
@@ -39,16 +39,16 @@ export const AppNavBar = (props: {}) => {
         {/* Services (non-builtin) */}
         <NavLink key={"services"} label={"Application"}>
           <NavLinksInnerForServices
-            appInfo={ongokuApp}
-            svcs={ongokuApp.services.filter((svc) => svc.source !== "mod")}
+            appInfo={appInfo}
+            svcs={appInfo.services.filter((svc) => svc.source !== "mod")}
           />
         </NavLink>
 
         {/* Services (built-in) */}
         <NavLink key={"services-builtin"} label={"Built In"}>
           <NavLinksInnerForServices
-            appInfo={ongokuApp}
-            svcs={ongokuApp.services.filter((svc) => svc.source === "mod")}
+            appInfo={appInfo}
+            svcs={appInfo.services.filter((svc) => svc.source === "mod")}
           />
         </NavLink>
 
@@ -120,7 +120,7 @@ const NavbarFooter = () => {
   );
 };
 
-const NavLinksInnerForServices = (props: { appInfo: App; svcs: Service[] }) => {
+const NavLinksInnerForServices = (props: { appInfo: AppInfo; svcs: Service[] }) => {
   const { appInfo, svcs } = props;
 
   return (
@@ -137,7 +137,7 @@ const NavLinksInnerForServices = (props: { appInfo: App; svcs: Service[] }) => {
     </>
   );
 };
-const NavLinksForService = (props: { appInfo: App; svc: Service }) => {
+const NavLinksForService = (props: { appInfo: AppInfo; svc: Service }) => {
   const { appInfo, svc } = props;
 
   const entities = appInfo.getServiceEntities(svc.namespace.toRaw());

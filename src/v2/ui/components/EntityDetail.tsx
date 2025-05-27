@@ -1,219 +1,340 @@
 'use client'
 
-import { Button, ButtonGroup, Title, Card, Text, Container, Paper, Divider, Loader, Group, Stack } from '@mantine/core'
+import { Button, ButtonGroup, Title } from '@mantine/core'
 import { notifications } from '@mantine/notifications'
-import { EntityInfo, IEntityMinimal } from '../../core'
-import { ID } from '../../core/scalars'
-import { useState, useEffect } from 'react'
+import { EntityAssociation, EntityInfo, IEntityMinimal, ID, Operator } from '../../core'
+import { getEntityAddPath, getEntityChatPath, getEntityEditPath, getEntityListPath } from './EntityLink'
+import { DataTable } from './DataTable'
+import { ServerResponseWrapper } from './ServerResponseWrapper'
+import { FetchFunc, useGetEntity, useListEntity } from '../../utils/index-client'
+import React from 'react'
 import { FiEdit2 } from 'react-icons/fi'
 import { MdAdd, MdOutlineFormatListBulleted, MdChat } from 'react-icons/md'
-import { useApp } from '../../providers/AppProvider'
-import { SafeMantineProvider } from '../../providers/SafeMantineProvider'
-import { useUIFramework } from '../../providers/UIFrameworkProvider'
-import { getEntityAddPath, getEntityEditPath, getEntityListPath, getEntityChatPath } from './EntityLink'
-import React from 'react'
+import { useOngokuApp, useUIFramework } from '../../providers/index-client'
 
+export const EntityDetail = <E extends IEntityMinimal = IEntityMinimal>(props: { entityInfo: EntityInfo<E>; identifier: string }) => {
+    const { entityInfo, identifier } = props
 
-/**
- * EntityDetail component displays the details of an entity
- */
-export const EntityDetail = <E extends IEntityMinimal = IEntityMinimal>(props: { 
-  entityInfo: EntityInfo<E>; 
-  identifier: string; 
-}) => {
-  const { entityInfo, identifier } = props;
-  
-  // App state from provider
-  const { ongokuApp, loading: appLoading, error: appError } = useApp();
-  const { router } = useUIFramework();
-  
-  // Local state
-  const [entity, setEntity] = useState<E | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-  const [shouldFetch, setShouldFetch] = useState(true);
-  
-  // Check URL for entity data passed from creation page
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const urlParams = new URLSearchParams(window.location.search);
-      const entityDataParam = urlParams.get('entityData');
+    // Check URL for entity data passed from creation page
+    const [initialData, setInitialData] = React.useState<E | null>(null)
+    const [shouldFetch, setShouldFetch] = React.useState(false)
+    const { router } = useUIFramework()
 
-      if (entityDataParam) {
-        try {
-          const parsedData = JSON.parse(entityDataParam);
-          setEntity(parsedData);
-          setShouldFetch(false);
-        } catch (e) {
-          console.error('Failed to parse entity data from URL:', e);
+    React.useEffect(() => {
+        // Get and parse entity data from URL if it exists
+        if (typeof window !== 'undefined') {
+            const urlParams = new URLSearchParams(window.location.search)
+            const entityDataParam = urlParams.get('entityData')
+
+            if (entityDataParam) {
+                try {
+                    // Parse the entity data
+                    const parsedData = JSON.parse(decodeURIComponent(entityDataParam)) as E
+                    console.log('[EntityDetail] Found entity data in URL params', parsedData)
+                    setInitialData(parsedData)
+
+                    // Clean up URL by removing the parameter
+                    urlParams.delete('entityData')
+                    const newUrl = window.location.pathname + (urlParams.toString() ? `?${urlParams.toString()}` : '')
+                    window.history.replaceState({}, '', newUrl)
+                } catch (error) {
+                    console.error('[EntityDetail] Error parsing entity data from URL', error)
+                    setShouldFetch(true)
+                }
+            } else {
+                setShouldFetch(true)
+            }
+        } else {
+            setShouldFetch(true)
         }
-      }
-    }
-  }, []);
+    }, [])
 
-  // Fetch entity data if needed
-  useEffect(() => {
-    const fetchEntityData = async () => {
-      if (!shouldFetch || !ongokuApp) return;
-      
-      try {
-        setLoading(true);
-        setError(null);
-        
-        // For now, we simulate fetching the entity by its ID
-        // In a real implementation, you'd connect to the backend API
-        // This is a mock implementation
-        // For simulation purposes, instead of trying to call getEntityInfo with the namespace
-        // which has type compatibility issues, let's just create a mock entity
-        // In a real implementation, you would use proper API fetching methods 
-        
-        // Mock implementation to avoid the namespace compatibility issues
-        // We'll just use the entityInfo directly and create a mock entity
-        console.log(`Fetching entity data for namespace: ${entityInfo.namespace.toString()}, ID: ${identifier}`);
-        
-        // Create a simulated entity that matches the expected structure 
-        // Cast through unknown to avoid type compatibility issues
-        const mockEntity = { 
-          id: identifier as ID,
-          name: `${entityInfo.getNameFriendly()} ${identifier}`,
-          createdAt: new Date().toISOString(), 
-          updatedAt: new Date().toISOString(),
-        } as unknown as E;
-        
-        console.log(`[EntityDetail] Fetched entity with ID: ${identifier}`);
-        setEntity(mockEntity);
-      } catch (err) {
-        console.error('Error fetching entity:', err);
-        setError(err instanceof Error ? err : new Error(String(err)));
-        notifications.show({
-          title: 'Error',
-          message: `Failed to load entity: ${err instanceof Error ? err.message : String(err)}`,
-          color: 'red'
-        });
-      } finally {
-        setLoading(false);
-      }
-    };
+    // Todo: Assume that the identifier is the id for now but this could include any other human readable identifier
 
-    fetchEntityData();
-  }, [ongokuApp, entityInfo, identifier, shouldFetch]);
+    const { resp, loading, error, fetchDone, fetch } = useGetEntity<E>({
+        entityNamespace: entityInfo.namespace.toRaw(),
+        data: {
+            id: identifier,
+        },
+        skipFetchAtInit: true,
+    })
 
-  // Navigation handlers
-  const handleEdit = () => {
-    router.push(getEntityEditPath({ entityInfo, entity: entity! }));
-  };
+    // If we have initialData, use it immediately
+    // If not, trigger the fetch
+    React.useEffect(() => {
+        if (!initialData && shouldFetch) {
+            fetch()
+        }
+    }, [initialData, shouldFetch])
 
-  const handleAddNew = () => {
-    router.push(getEntityAddPath(entityInfo));
-  };
+    // Use initialData if available, otherwise use response data
+    const entityData = initialData || resp?.data
 
-  const handleViewList = () => {
-    router.push(getEntityListPath(entityInfo));
-  };
-
-  const handleChat = () => {
-    router.push(getEntityChatPath(entityInfo));
-  };
-
-  // Render loading state
-  if (loading || appLoading) {
     return (
-      <SafeMantineProvider>
-        <Container p="md">
-          <Card shadow="sm" p="lg" radius="md" withBorder>
-            <Group justify="center" align="center">
-              <Loader size="md" />
-              <Text>Loading entity...</Text>
-            </Group>
-          </Card>
-        </Container>
-      </SafeMantineProvider>
-    );
-  }
-
-  // Render error state
-  if (error || appError) {
-    return (
-      <SafeMantineProvider>
-        <Container p="md">
-          <Card shadow="sm" p="lg" radius="md" withBorder>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <Title order={3} style={{ color: 'red' }}>Error</Title>
-              <Text style={{ color: 'red' }}>{error?.message || appError?.message}</Text>
-              <Button onClick={() => setShouldFetch(true)} style={{ marginTop: '16px' }}>Retry</Button>
-            </div>
-          </Card>
-        </Container>
-      </SafeMantineProvider>
-    );
-  }
-
-  // Render entity detail view
-  return (
-    <SafeMantineProvider>
-      <Container style={{ padding: '16px' }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <Card shadow="sm" style={{ padding: '16px', borderRadius: '8px', border: '1px solid #eee' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <Title order={2}>{entityInfo.getNameFriendly()} Details</Title>
-              <ButtonGroup>
-                <Button 
-                  style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
-                  variant="outline" 
-                  onClick={handleEdit}
-                  disabled={!entity}
-                >
-                  <FiEdit2 size={16} /> Edit
-                </Button>
-                <Button 
-                  style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
-                  variant="outline" 
-                  onClick={handleAddNew}
-                >
-                  <MdAdd size={16} /> Add New
-                </Button>
-                <Button 
-                  style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
-                  variant="outline" 
-                  onClick={handleViewList}
-                >
-                  <MdOutlineFormatListBulleted size={16} /> List
-                </Button>
-                <Button 
-                  style={{ display: 'flex', alignItems: 'center', gap: '4px' }}
-                  variant="outline" 
-                  onClick={handleChat}
-                >
-                  <MdChat size={16} /> Chat
-                </Button>
-              </ButtonGroup>
-            </div>
-          </Card>
-
-          {entity && (
-            <Card shadow="sm" style={{ padding: '16px', borderRadius: '8px', border: '1px solid #eee' }}>
-              <Title order={3} style={{ marginBottom: '16px' }}>Entity Information</Title>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <div style={{ display: 'flex', gap: '8px' }}>
-                  <Text style={{ fontWeight: 700 }}>ID:</Text>
-                  <Text>{entity.id}</Text>
-                </div>
-                {Object.entries(entity as any).map(([key, value]) => {
-                  if (key === 'id') return null;
-                  return (
-                    <div key={key} style={{ display: 'flex', gap: '8px' }}>
-                      <Text style={{ fontWeight: 700 }}>{key}:</Text>
-                      <Text>
-                        {typeof value === 'object' ? JSON.stringify(value) : String(value)}
-                      </Text>
+        <div>
+            <div className="flex flex-col gap-4">
+                <div className="flex justify-between my-5">
+                    <Title order={2}>
+                        {entityInfo.getNameFriendly()}: {entityData ? entityInfo.getEntityNameFriendly(entityData) : 'Unknown'}
+                    </Title>
+                    <div className="flex gap-3">
+                        <Button
+                            autoContrast
+                            leftSection={<FiEdit2 />}
+                            onClick={() => {
+                                router.push(
+                                    getEntityEditPath<E>({
+                                        entityInfo: entityInfo,
+                                        entity: resp?.data!,
+                                    })
+                                )
+                            }}
+                            loading={loading}
+                            disabled={!!error || !resp?.data || loading}
+                        >
+                            Edit
+                        </Button>
+                        <Button
+                            leftSection={<MdAdd />}
+                            onClick={() => {
+                                router.push(getEntityAddPath(entityInfo))
+                            }}
+                        >
+                            New
+                        </Button>
+                        <Button
+                            leftSection={<MdOutlineFormatListBulleted />}
+                            onClick={() => {
+                                router.push(getEntityListPath(entityInfo))
+                            }}
+                        >
+                            List
+                        </Button>
+                        <Button
+                            leftSection={<MdChat />}
+                            onClick={() => {
+                                router.push(getEntityChatPath(entityInfo))
+                            }}
+                            disabled={true}
+                        >
+                            Chat
+                        </Button>
                     </div>
-                  );
-                })}
-              </div>
-            </Card>
-          )}
+                </div>
+                <ServerResponseWrapper error={error || resp?.error} loading={loading && !initialData}>
+                    {entityData && (
+                        <>
+                            <EntityActions entityInfo={entityInfo} id={identifier} refetchEntity={fetch} />
+                            <pre>{JSON.stringify(entityData, null, 2)}</pre>
+                            <EntityAssociations entityInfo={entityInfo} entityID={identifier} entityData={entityData} />
+                        </>
+                    )}
+                </ServerResponseWrapper>
+            </div>
         </div>
-      </Container>
-    </SafeMantineProvider>
-  );
-};
+    )
+}
+
+const EntityAssociations = <E extends IEntityMinimal>(props: { entityInfo: EntityInfo<E>; entityID: ID; entityData: E }) => {
+
+    const items = props.entityInfo.associations.map((assoc) => {
+        return <EntityAssociationGeneric key={assoc.name.toRaw()} entityInfo={props.entityInfo} assoc={assoc} entityID={props.entityID} entityData={props.entityData} />
+    })
+
+    return <div className="flex flex-col gap-10">{items}</div>
+}
+
+const EntityAssociationGeneric = <E extends IEntityMinimal>(props: { entityInfo: EntityInfo<E>; assoc: EntityAssociation; entityID: ID; entityData: E }) => {
+    const { assoc, entityInfo, entityID, entityData } = props
+
+    const { appInfo } = useOngokuApp()
+    if (!appInfo) {
+        throw new Error('App not loaded')
+    }
+
+    // Get the other entity info
+    const otherEntityInfo = appInfo.getEntityInfo<any>(assoc.entityNamespace.toRaw())
+    if (!otherEntityInfo) {
+        const errMsg = '[EntityDetail] [EntityAssociationGeneric] Corresponding entity not found'
+        console.error(errMsg, 'namespace', assoc.entityNamespace)
+        throw new Error(errMsg)
+    }
+
+    if (assoc.relationship === 'parent_of') {
+        return <EntityAssociationParentOf entityInfo={entityInfo} assoc={assoc} entityID={entityID} otherEntityInfo={otherEntityInfo} />
+    }
+    if (assoc.relationship === 'child_of') {
+        // If an entity is a child, the parent ID is stored in the entity itself
+        return <EntityAssociationChildOf entityInfo={entityInfo} assoc={assoc} entityID={entityID} entityData={entityData} otherEntityInfo={otherEntityInfo} />
+    }
+
+    console.warn('[EntityDetail] [EntityAssociationGeneric] Association type is not yet implemented', 'relationship', assoc.relationship)
+}
+
+const EntityAssociationParentOf = <E extends IEntityMinimal, E2 extends IEntityMinimal>(props: {
+    entityInfo: EntityInfo<E>
+    assoc: EntityAssociation
+    entityID: ID
+    otherEntityInfo: EntityInfo<E2>
+}) => {
+    const { entityInfo, entityID, assoc, otherEntityInfo } = props
+
+    // From the entity, get the corresponding other association.
+    const otherAssoc = otherEntityInfo.associations.find((a) => {
+        console.log('[EntityDetail] [EntityAssociationGeneric] Finding matching association in corresponding entity')
+        const expectedRelationship = 'child_of'
+        return a.relationship === expectedRelationship && a.entityNamespace.equal(props.entityInfo.namespace) && assoc.otherAssociationName && a.name.equal(assoc.otherAssociationName)
+    })
+    if (!otherAssoc) {
+        const errMsg = '[EntityDetail] [EntityAssociationGeneric] Corresponding association not found'
+        console.error(errMsg, 'name', assoc.otherAssociationName?.toRaw())
+        throw new Error(errMsg)
+    }
+
+    // From the other association, get the field name of the other entity that links to this entity
+    // otherEntityFieldName should of type keyof E2
+    // const otherEntityFieldName = otherAssoc.name.toFieldName() as keyof E2
+    const otherEntityFilterFieldName = (otherAssoc.type === 'many' ? 'having' + otherAssoc.toFieldName().toPascal() : otherAssoc.toFieldName().toFieldName()) as keyof E2
+    console.debug('[EntityDetail] [EntityAssociationGeneric] Field name for corresponding entity found:', otherEntityFilterFieldName)
+
+    const { resp, loading, error, fetchDone, fetch } = useListEntity<E2>({
+        entityNamespace: otherEntityInfo.namespace.toRaw(),
+        data: {
+            filter: {
+                [otherEntityFilterFieldName]: {
+                    op: Operator.EQUAL,
+                    values: [entityID],
+                },
+            },
+        },
+    })
+
+    return (
+        <ServerResponseWrapper error={resp?.error} loading={loading}>
+            {resp?.data && (
+                <div>
+                    <Title order={3}>{assoc.name.toCapital()}</Title>
+                    <DataTable data={resp.data.items} title={assoc.name.toCapital()} />
+                </div>
+            )}
+        </ServerResponseWrapper>
+    )
+}
+
+const EntityAssociationChildOf = <E extends IEntityMinimal, E2 extends IEntityMinimal>(props: {
+    entityInfo: EntityInfo<E>
+    assoc: EntityAssociation
+    entityID: ID
+    entityData: E
+    otherEntityInfo: EntityInfo<E2>
+}) => {
+    const { assoc, otherEntityInfo, entityID, entityData } = props
+
+    // The parents don't know about their children. So we need to fetch the parent entity by their IDs. Those IDs are stored in the entity itself
+    const assocFieldName = (assoc.type === 'many' ? assoc.name.append('ids').toCamel() : assoc.name.append('id').toCamel()) as keyof E
+    // The ID could be a single ID or an array of IDs
+    const parentIDs = entityData[assocFieldName]
+    if (!parentIDs) {
+        console.error('[EntityDetail] [EntityAssociationChildOf] Parent IDs not found', 'fieldName', assocFieldName)
+        return null
+    }
+
+    // If the parent IDs are an array, we need to fetch all the parents
+    const values = Array.isArray(parentIDs) ? parentIDs : [parentIDs]
+
+    const { resp, loading, error, fetchDone, fetch } = useListEntity<E2>({
+        entityNamespace: otherEntityInfo.namespace.toRaw(),
+        data: {
+            filter: {
+                id: {
+                    op: Operator.IN,
+                    values: values,
+                },
+            },
+        },
+    })
+
+    return (
+        <ServerResponseWrapper error={error || resp?.error} loading={loading}>
+            {resp?.data && (
+                <div>
+                    <Title order={3}>{assoc.name.toCapital()}</Title>
+                    <DataTable data={resp.data.items} title={assoc.name.toCapital()} />
+                </div>
+            )}
+        </ServerResponseWrapper>
+    )
+}
+
+interface DefaultEntityRequest {
+    ID: string
+}
+
+interface DefaultEntityResponse<E extends IEntityMinimal> {
+    Object: E
+}
+
+const EntityActions = <E extends IEntityMinimal>(props: { entityInfo: EntityInfo<E>; id: ID; refetchEntity: FetchFunc }) => {
+    const { appInfo } = useOngokuApp()
+    if (!appInfo) {
+        throw new Error('App not loaded')
+    }
+
+    // For all the actions of the entity, add a button to call the method
+    const actions = props.entityInfo.actions
+    console.log('[EntityDetail] Entity Actions', actions)
+
+    const actionButtons = actions.map((action) => {
+        // Get the method
+        const mthdNs = action.methodNamespace
+        const method = appInfo.getMethod(mthdNs.toRaw())
+        if (!method) {
+            console.error('[EntityDetail] [EntityActions] Method not found', 'namespace', action.methodNamespace)
+            throw new Error('Method not found')
+        }
+        const api = method.getAPI()
+        if (!api) {
+            console.error('[EntityDetail] [EntityActions] API not found', 'method', method.namespace.method)
+            throw new Error('API not found')
+        }
+        return (
+            <Button
+                variant="outline"
+                key={action.name.toRaw()}
+                onClick={() => {
+                    console.log('[EntityDetail] [EntityActions] [Button] Calling action', 'action', action.name.toRaw())
+                    api.makeAPIRequest<DefaultEntityRequest, DefaultEntityResponse<E>>({
+                        ID: props.id,
+                    }).then((resp: any) => { // eslint-disable-line @typescript-eslint/no-explicit-any
+                        console.log('[EntityDetail] [EntityActions] [Button] [Response]', 'data', resp.data)
+                        // refresh the page only if the action is successful
+                        if (resp.error) {
+                            console.error('[EntityDetail] [EntityActions] [Button] [Response] Error', 'error', resp.error)
+                            notifications.show({
+                                title: `${action.name.toCapital()} Action: Failed`,
+                                message: resp.error,
+                                color: 'red',
+                                position: 'bottom-right',
+                            })
+                            return
+                        }
+                        notifications.show({
+                            title: `${action.name.toCapital()} Action: Result`,
+                            message: <pre>{JSON.stringify(resp.data, null, 2)}</pre>,
+                            position: 'bottom-right',
+                        })
+                        props.refetchEntity()
+                    })
+                }}
+            >
+                {action.name.toCapital()}
+            </Button>
+        )
+    })
+
+    return (
+        <>
+            <ButtonGroup>{actionButtons}</ButtonGroup>
+        </>
+    )
+}
