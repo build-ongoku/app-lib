@@ -212,10 +212,7 @@ const EntityAssociationParentOf = <E extends IEntityMinimal, E2 extends IEntityM
     return (
         <ServerResponseWrapper error={resp?.error} loading={loading}>
             {resp?.data && (
-                <div>
-                    <Title order={3}>{assoc.name.toCapital()}</Title>
-                    <DataTable data={resp.data.items} title={assoc.name.toCapital()} />
-                </div>
+                <DataTable data={resp.data.items} title={assoc.name.toCapital()} />
             )}
         </ServerResponseWrapper>
     )
@@ -235,7 +232,7 @@ const EntityAssociationChildOf = <E extends IEntityMinimal, E2 extends IEntityMi
     // The ID could be a single ID or an array of IDs
     const parentIDs = entityData[assocFieldName]
     if (!parentIDs) {
-        console.error('[EntityDetail] [EntityAssociationChildOf] Parent IDs not found', 'fieldName', assocFieldName)
+        console.debug('[EntityDetail] [EntityAssociationChildOf] Association field is not present or is empty:', assocFieldName)
         return null
     }
 
@@ -257,10 +254,7 @@ const EntityAssociationChildOf = <E extends IEntityMinimal, E2 extends IEntityMi
     return (
         <ServerResponseWrapper error={error || resp?.error} loading={loading}>
             {resp?.data && (
-                <div>
-                    <Title order={3}>{assoc.name.toCapital()}</Title>
-                    <DataTable data={resp.data.items} title={assoc.name.toCapital()} />
-                </div>
+                <DataTable data={resp.data.items} title={assoc.name.toCapital()} />
             )}
         </ServerResponseWrapper>
     )

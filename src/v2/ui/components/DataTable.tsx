@@ -62,9 +62,11 @@ export function DataTable<T extends Record<string, any>>(props: DataTableProps<T
         }
     }
 
+    let content = null
+
     // Render loading state
     if (loading) {
-        return (
+        content = (
             <Box pos="relative" className={className}>
                 <LoadingOverlay visible={true} overlayProps={{ blur: 2 }} />
                 <Table>
@@ -85,23 +87,43 @@ export function DataTable<T extends Record<string, any>>(props: DataTableProps<T
                 </Table>
             </Box>
         )
-    }
-
-    // Render error state
-    if (error) {
-        return (
+    } else if (error) {
+        // Render error state
+        content = (
             <Box className={className} p="md" style={{ border: '1px solid var(--mantine-color-red-3)', borderRadius: 'var(--mantine-radius-md)' }}>
                 <Text c="red">{error}</Text>
             </Box>
         )
-    }
-
-    // Render empty state
-    if (!data || data.length === 0) {
-        return (
+    } else if (!data || data.length === 0) {
+        // Render empty state
+        content = (
             <Box className={className} p="md" style={{ textAlign: 'center' }}>
                 <Text c="dimmed">No data available</Text>
             </Box>
+        )
+    } else {
+        // Render table
+        content = (
+                <Table highlightOnHover={!!rowLink}>
+                    <Table.Thead>
+                        <Table.Tr>
+                            {columns.map((column) => (
+                                <Table.Th key={column}>
+                                    <Text fw={600}>{formatHeader(column)}</Text>
+                                </Table.Th>
+                            ))}
+                        </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody>
+                        {data.map((item, rowIndex) => (
+                            <Table.Tr key={rowIndex} onClick={() => handleRowClick(item)} style={{ cursor: rowLink ? 'pointer' : 'default' }}>
+                                {columns.map((column) => (
+                                    <Table.Td key={`${rowIndex}-${column}`}>{formatCell(item[column], column, item) ?? '—'}</Table.Td>
+                                ))}
+                            </Table.Tr>
+                        ))}
+                    </Table.Tbody>
+                </Table>
         )
     }
 
@@ -112,27 +134,7 @@ export function DataTable<T extends Record<string, any>>(props: DataTableProps<T
                     {title}
                 </Title>
             )}
-
-            <Table highlightOnHover={!!rowLink}>
-                <Table.Thead>
-                    <Table.Tr>
-                        {columns.map((column) => (
-                            <Table.Th key={column}>
-                                <Text fw={600}>{formatHeader(column)}</Text>
-                            </Table.Th>
-                        ))}
-                    </Table.Tr>
-                </Table.Thead>
-                <Table.Tbody>
-                    {data.map((item, rowIndex) => (
-                        <Table.Tr key={rowIndex} onClick={() => handleRowClick(item)} style={{ cursor: rowLink ? 'pointer' : 'default' }}>
-                            {columns.map((column) => (
-                                <Table.Td key={`${rowIndex}-${column}`}>{formatCell(item[column], column, item) ?? '—'}</Table.Td>
-                            ))}
-                        </Table.Tr>
-                    ))}
-                </Table.Tbody>
-            </Table>
+            {content}
         </Box>
     )
 }
