@@ -2,7 +2,7 @@ import { EntityNamespaceReq, EnumNamespaceReq, IEntityNamespace, IEnumNamespace,
 import { GokuHTTPResponse } from "../utils/api/util";
 import { MetaFieldKeys } from "../utils/types";
 import * as scalars from "./scalars";
-export interface IApp {
+export interface IAppInfo {
     getName(): Name;
     getNameFriendly(): string;
     services: IService[];
@@ -18,7 +18,7 @@ export interface IApp {
     getMethod(name: MethodNamespaceReq): Method<IMethodNamespace>;
     getEntityMethods(namespace: IEntityNamespace): IMethod[];
 }
-export interface AppReq {
+export interface AppInfoReq {
     name: Name;
     services: ServiceReq[];
     entityInfos: EntityInfoReq[];
@@ -26,7 +26,7 @@ export interface AppReq {
     enums: EnumReq[];
     methods: MethodReq[];
 }
-export declare class App implements IApp {
+export declare class AppInfo implements IAppInfo {
     name: Name;
     services: Service[];
     entityInfos: EntityInfo<any>[];
@@ -38,7 +38,7 @@ export declare class App implements IApp {
     typesMap: Record<string, TypeInfo<any>>;
     enumsMap: Record<string, Enum>;
     methodsMap: Record<string, Method<IMethodNamespace>>;
-    constructor(req: AppReq);
+    constructor(req: AppInfoReq);
     getName(): Name;
     getNameFriendly(): string;
     getService(nsReq: ServiceNamespaceReq): Service;
@@ -78,12 +78,12 @@ interface ITypeInfo<T extends ITypeMinimal = any> {
     fields: IField[];
     getField(name: string): IField;
     getTypeName(r: T): string;
-    getEmptyObject(appInfo: App): Omit<T, MetaFieldKeys>;
+    getEmptyObject(appInfo: AppInfo): Omit<T, MetaFieldKeys>;
 }
 export interface TypeInfoReq<T extends ITypeMinimal = any> {
     namespace: TypeNamespaceReq;
     fields: FieldReq[];
-    getEmptyObjectFunc?: (appInfo: App) => Omit<T, MetaFieldKeys>;
+    getEmptyObjectFunc?: (appInfo: AppInfo) => Omit<T, MetaFieldKeys>;
 }
 export declare class TypeInfo<T extends ITypeMinimal = any> implements ITypeInfo<T> {
     namespace: ITypeNamespace;
@@ -92,8 +92,8 @@ export declare class TypeInfo<T extends ITypeMinimal = any> implements ITypeInfo
     constructor(req: TypeInfoReq<T>);
     getField(name: string): IField;
     getTypeName(r: any): string;
-    getEmptyObject(appInfo: App): Omit<T, MetaFieldKeys>;
-    getEmptyObjectFunc: (appInfo: App) => Omit<T, MetaFieldKeys>;
+    getEmptyObject(appInfo: AppInfo): Omit<T, MetaFieldKeys>;
+    getEmptyObjectFunc: (appInfo: AppInfo) => Omit<T, MetaFieldKeys>;
 }
 interface IField<T = any, ParentT = any> {
     name: Name;
@@ -128,7 +128,7 @@ interface IDtype<T = any> {
     name: Name;
     kind: IFieldKind;
     namespace?: IEntityNamespace | ITypeNamespace | IEnumNamespace;
-    getEmptyValue(appInfo: App): T | undefined | null;
+    getEmptyValue(appInfo: AppInfo): T | undefined | null;
 }
 export interface DtypeReq<T = any> {
     name: Name;
@@ -140,7 +140,7 @@ export declare class Dtype<T = any> implements IDtype {
     kind: IFieldKind;
     namespace?: IEntityNamespace | ITypeNamespace | IEnumNamespace;
     constructor(req: DtypeReq);
-    getEmptyValue(appInfo: App): T | undefined | null;
+    getEmptyValue(appInfo: AppInfo): T | undefined | null;
 }
 export interface IEntityMinimal extends ITypeMinimal, IMetaFields {
 }
@@ -150,7 +150,7 @@ interface IEntityInfo<E extends IEntityMinimal> {
     actions: IEntityAction[];
     associations: IEntityAssociation[];
     getTypeNamespace(): ITypeEntityNamespace;
-    getTypeInfo(appInfo: App): TypeInfo<E>;
+    getTypeInfo(appInfo: AppInfo): TypeInfo<E>;
     getName(): Name;
     getNameFriendly(): string;
     getEntityName(r: E): string;
@@ -167,7 +167,7 @@ export declare class EntityInfo<E extends IEntityMinimal> implements IEntityInfo
     actions: EntityAction[];
     constructor(req: EntityInfoReq);
     getTypeNamespace(): ITypeEntityNamespace;
-    getTypeInfo(appInfo: App): TypeInfo<E>;
+    getTypeInfo(appInfo: AppInfo): TypeInfo<E>;
     getName(): Name;
     getNameFriendly(): string;
     funcGetNameFriendly: (info: EntityInfo<E>) => string;
@@ -348,26 +348,7 @@ export interface IDCondition extends GenericCondition<scalars.ID> {
 export interface EmailCondition extends GenericCondition<scalars.Email> {
 }
 /**
- * Ongoku-specific configuration
- */
-export interface OngokuConfig {
-    apiEndpoint?: string;
-    authToken?: string;
-}
-/**
- * Ongoku-specific App extension
- */
-export declare class OngokuApp extends App {
-    private _initialized;
-    readonly apiEndpoint?: string;
-    readonly authToken?: string;
-    constructor(req: AppReq, config?: OngokuConfig);
-    get isInitialized(): boolean;
-    setInitialized(value: boolean): void;
-    clone(): OngokuApp;
-}
-/**
  * Helper to create a default minimal AppReq
  */
-export declare const createDefaultAppReq: (name?: string) => AppReq;
+export declare const createDefaultAppReq: (name?: string) => AppInfoReq;
 export {};

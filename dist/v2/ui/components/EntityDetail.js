@@ -1,193 +1,228 @@
 'use client';
-var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
-    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
-    return new (P || (P = Promise))(function (resolve, reject) {
-        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
-        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
-        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
-        step((generator = generator.apply(thisArg, _arguments || [])).next());
-    });
-};
-var __generator = (this && this.__generator) || function (thisArg, body) {
-    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g = Object.create((typeof Iterator === "function" ? Iterator : Object).prototype);
-    return g.next = verb(0), g["throw"] = verb(1), g["return"] = verb(2), typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
-    function verb(n) { return function (v) { return step([n, v]); }; }
-    function step(op) {
-        if (f) throw new TypeError("Generator is already executing.");
-        while (g && (g = 0, op[0] && (_ = 0)), _) try {
-            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
-            if (y = 0, t) op = [op[0] & 2, t.value];
-            switch (op[0]) {
-                case 0: case 1: t = op; break;
-                case 4: _.label++; return { value: op[1], done: false };
-                case 5: _.label++; y = op[1]; op = [0]; continue;
-                case 7: op = _.ops.pop(); _.trys.pop(); continue;
-                default:
-                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
-                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
-                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
-                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
-                    if (t[2]) _.ops.pop();
-                    _.trys.pop(); continue;
-            }
-            op = body.call(thisArg, _);
-        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
-        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
-    }
-};
-import { Button, ButtonGroup, Title, Card, Text, Container, Loader, Group } from '@mantine/core';
+import { Button, ButtonGroup, Title } from '@mantine/core';
 import { notifications } from '@mantine/notifications';
-import { useState, useEffect } from 'react';
+import { Operator } from '../../core';
+import { getEntityAddPath, getEntityChatPath, getEntityEditPath, getEntityListPath } from './EntityLink';
+import { DataTable } from './DataTable';
+import { ServerResponseWrapper } from './ServerResponseWrapper';
+import { useGetEntity, useListEntity } from '../../utils/index-client';
+import React from 'react';
 import { FiEdit2 } from 'react-icons/fi';
 import { MdAdd, MdOutlineFormatListBulleted, MdChat } from 'react-icons/md';
-import { useApp } from '../../providers/AppProvider';
-import { SafeMantineProvider } from '../../providers/SafeMantineProvider';
-import { useUIFramework } from '../../providers/UIFrameworkProvider';
-import { getEntityAddPath, getEntityEditPath, getEntityListPath, getEntityChatPath } from './EntityLink';
-import React from 'react';
-/**
- * EntityDetail component displays the details of an entity
- */
+import { useOngokuApp, useUIFramework } from '../../providers/index-client';
 export var EntityDetail = function (props) {
     var entityInfo = props.entityInfo, identifier = props.identifier;
-    // App state from provider
-    var _a = useApp(), ongokuApp = _a.ongokuApp, appLoading = _a.loading, appError = _a.error;
-    var router = useUIFramework().router;
-    // Local state
-    var _b = useState(null), entity = _b[0], setEntity = _b[1];
-    var _c = useState(false), loading = _c[0], setLoading = _c[1];
-    var _d = useState(null), error = _d[0], setError = _d[1];
-    var _e = useState(true), shouldFetch = _e[0], setShouldFetch = _e[1];
     // Check URL for entity data passed from creation page
-    useEffect(function () {
+    var _a = React.useState(null), initialData = _a[0], setInitialData = _a[1];
+    var _b = React.useState(false), shouldFetch = _b[0], setShouldFetch = _b[1];
+    var router = useUIFramework().router;
+    React.useEffect(function () {
+        // Get and parse entity data from URL if it exists
         if (typeof window !== 'undefined') {
             var urlParams = new URLSearchParams(window.location.search);
             var entityDataParam = urlParams.get('entityData');
             if (entityDataParam) {
                 try {
-                    var parsedData = JSON.parse(entityDataParam);
-                    setEntity(parsedData);
-                    setShouldFetch(false);
+                    // Parse the entity data
+                    var parsedData = JSON.parse(decodeURIComponent(entityDataParam));
+                    console.log('[EntityDetail] Found entity data in URL params', parsedData);
+                    setInitialData(parsedData);
+                    // Clean up URL by removing the parameter
+                    urlParams.delete('entityData');
+                    var newUrl = window.location.pathname + (urlParams.toString() ? "?".concat(urlParams.toString()) : '');
+                    window.history.replaceState({}, '', newUrl);
                 }
-                catch (e) {
-                    console.error('Failed to parse entity data from URL:', e);
+                catch (error) {
+                    console.error('[EntityDetail] Error parsing entity data from URL', error);
+                    setShouldFetch(true);
                 }
             }
+            else {
+                setShouldFetch(true);
+            }
+        }
+        else {
+            setShouldFetch(true);
         }
     }, []);
-    // Fetch entity data if needed
-    useEffect(function () {
-        var fetchEntityData = function () { return __awaiter(void 0, void 0, void 0, function () {
-            var mockEntity;
-            return __generator(this, function (_a) {
-                if (!shouldFetch || !ongokuApp)
-                    return [2 /*return*/];
-                try {
-                    setLoading(true);
-                    setError(null);
-                    // For now, we simulate fetching the entity by its ID
-                    // In a real implementation, you'd connect to the backend API
-                    // This is a mock implementation
-                    // For simulation purposes, instead of trying to call getEntityInfo with the namespace
-                    // which has type compatibility issues, let's just create a mock entity
-                    // In a real implementation, you would use proper API fetching methods 
-                    // Mock implementation to avoid the namespace compatibility issues
-                    // We'll just use the entityInfo directly and create a mock entity
-                    console.log("Fetching entity data for namespace: ".concat(entityInfo.namespace.toString(), ", ID: ").concat(identifier));
-                    mockEntity = {
-                        id: identifier,
-                        name: "".concat(entityInfo.getNameFriendly(), " ").concat(identifier),
-                        createdAt: new Date().toISOString(),
-                        updatedAt: new Date().toISOString(),
-                    };
-                    console.log("[EntityDetail] Fetched entity with ID: ".concat(identifier));
-                    setEntity(mockEntity);
-                }
-                catch (err) {
-                    console.error('Error fetching entity:', err);
-                    setError(err instanceof Error ? err : new Error(String(err)));
+    // Todo: Assume that the identifier is the id for now but this could include any other human readable identifier
+    var _c = useGetEntity({
+        entityNamespace: entityInfo.namespace.toRaw(),
+        data: {
+            id: identifier,
+        },
+        skipFetchAtInit: true,
+    }), resp = _c.resp, loading = _c.loading, error = _c.error, fetchDone = _c.fetchDone, fetch = _c.fetch;
+    // If we have initialData, use it immediately
+    // If not, trigger the fetch
+    React.useEffect(function () {
+        if (!initialData && shouldFetch) {
+            fetch();
+        }
+    }, [initialData, shouldFetch]);
+    // Use initialData if available, otherwise use response data
+    var entityData = initialData || (resp === null || resp === void 0 ? void 0 : resp.data);
+    return (React.createElement("div", null,
+        React.createElement("div", { className: "flex flex-col gap-4" },
+            React.createElement("div", { className: "flex justify-between my-5" },
+                React.createElement(Title, { order: 2 },
+                    entityInfo.getNameFriendly(),
+                    ": ",
+                    entityData ? entityInfo.getEntityNameFriendly(entityData) : 'Unknown'),
+                React.createElement("div", { className: "flex gap-3" },
+                    React.createElement(Button, { autoContrast: true, leftSection: React.createElement(FiEdit2, null), onClick: function () {
+                            router.push(getEntityEditPath({
+                                entityInfo: entityInfo,
+                                entity: resp === null || resp === void 0 ? void 0 : resp.data,
+                            }));
+                        }, loading: loading, disabled: !!error || !(resp === null || resp === void 0 ? void 0 : resp.data) || loading }, "Edit"),
+                    React.createElement(Button, { leftSection: React.createElement(MdAdd, null), onClick: function () {
+                            router.push(getEntityAddPath(entityInfo));
+                        } }, "New"),
+                    React.createElement(Button, { leftSection: React.createElement(MdOutlineFormatListBulleted, null), onClick: function () {
+                            router.push(getEntityListPath(entityInfo));
+                        } }, "List"),
+                    React.createElement(Button, { leftSection: React.createElement(MdChat, null), onClick: function () {
+                            router.push(getEntityChatPath(entityInfo));
+                        }, disabled: true }, "Chat"))),
+            React.createElement(ServerResponseWrapper, { error: error || (resp === null || resp === void 0 ? void 0 : resp.error), loading: loading && !initialData }, entityData && (React.createElement(React.Fragment, null,
+                React.createElement(EntityActions, { entityInfo: entityInfo, id: identifier, refetchEntity: fetch }),
+                React.createElement("pre", null, JSON.stringify(entityData, null, 2)),
+                React.createElement(EntityAssociations, { entityInfo: entityInfo, entityID: identifier, entityData: entityData })))))));
+};
+var EntityAssociations = function (props) {
+    var items = props.entityInfo.associations.map(function (assoc) {
+        return React.createElement(EntityAssociationGeneric, { key: assoc.name.toRaw(), entityInfo: props.entityInfo, assoc: assoc, entityID: props.entityID, entityData: props.entityData });
+    });
+    return React.createElement("div", { className: "flex flex-col gap-10" }, items);
+};
+var EntityAssociationGeneric = function (props) {
+    var assoc = props.assoc, entityInfo = props.entityInfo, entityID = props.entityID, entityData = props.entityData;
+    var appInfo = useOngokuApp().appInfo;
+    if (!appInfo) {
+        throw new Error('App not loaded');
+    }
+    // Get the other entity info
+    var otherEntityInfo = appInfo.getEntityInfo(assoc.entityNamespace.toRaw());
+    if (!otherEntityInfo) {
+        var errMsg = '[EntityDetail] [EntityAssociationGeneric] Corresponding entity not found';
+        console.error(errMsg, 'namespace', assoc.entityNamespace);
+        throw new Error(errMsg);
+    }
+    if (assoc.relationship === 'parent_of') {
+        return React.createElement(EntityAssociationParentOf, { entityInfo: entityInfo, assoc: assoc, entityID: entityID, otherEntityInfo: otherEntityInfo });
+    }
+    if (assoc.relationship === 'child_of') {
+        // If an entity is a child, the parent ID is stored in the entity itself
+        return React.createElement(EntityAssociationChildOf, { entityInfo: entityInfo, assoc: assoc, entityID: entityID, entityData: entityData, otherEntityInfo: otherEntityInfo });
+    }
+    console.warn('[EntityDetail] [EntityAssociationGeneric] Association type is not yet implemented', 'relationship', assoc.relationship);
+};
+var EntityAssociationParentOf = function (props) {
+    var _a;
+    var _b;
+    var entityInfo = props.entityInfo, entityID = props.entityID, assoc = props.assoc, otherEntityInfo = props.otherEntityInfo;
+    // From the entity, get the corresponding other association.
+    var otherAssoc = otherEntityInfo.associations.find(function (a) {
+        console.log('[EntityDetail] [EntityAssociationGeneric] Finding matching association in corresponding entity');
+        var expectedRelationship = 'child_of';
+        return a.relationship === expectedRelationship && a.entityNamespace.equal(props.entityInfo.namespace) && assoc.otherAssociationName && a.name.equal(assoc.otherAssociationName);
+    });
+    if (!otherAssoc) {
+        var errMsg = '[EntityDetail] [EntityAssociationGeneric] Corresponding association not found';
+        console.error(errMsg, 'name', (_b = assoc.otherAssociationName) === null || _b === void 0 ? void 0 : _b.toRaw());
+        throw new Error(errMsg);
+    }
+    // From the other association, get the field name of the other entity that links to this entity
+    // otherEntityFieldName should of type keyof E2
+    // const otherEntityFieldName = otherAssoc.name.toFieldName() as keyof E2
+    var otherEntityFilterFieldName = (otherAssoc.type === 'many' ? 'having' + otherAssoc.toFieldName().toPascal() : otherAssoc.toFieldName().toFieldName());
+    console.debug('[EntityDetail] [EntityAssociationGeneric] Field name for corresponding entity found:', otherEntityFilterFieldName);
+    var _c = useListEntity({
+        entityNamespace: otherEntityInfo.namespace.toRaw(),
+        data: {
+            filter: (_a = {},
+                _a[otherEntityFilterFieldName] = {
+                    op: Operator.EQUAL,
+                    values: [entityID],
+                },
+                _a),
+        },
+    }), resp = _c.resp, loading = _c.loading, error = _c.error, fetchDone = _c.fetchDone, fetch = _c.fetch;
+    return (React.createElement(ServerResponseWrapper, { error: resp === null || resp === void 0 ? void 0 : resp.error, loading: loading }, (resp === null || resp === void 0 ? void 0 : resp.data) && (React.createElement(DataTable, { data: resp.data.items, title: assoc.name.toCapital() }))));
+};
+var EntityAssociationChildOf = function (props) {
+    var assoc = props.assoc, otherEntityInfo = props.otherEntityInfo, entityID = props.entityID, entityData = props.entityData;
+    // The parents don't know about their children. So we need to fetch the parent entity by their IDs. Those IDs are stored in the entity itself
+    var assocFieldName = (assoc.type === 'many' ? assoc.name.append('ids').toCamel() : assoc.name.append('id').toCamel());
+    // The ID could be a single ID or an array of IDs
+    var parentIDs = entityData[assocFieldName];
+    if (!parentIDs) {
+        console.debug('[EntityDetail] [EntityAssociationChildOf] Association field is not present or is empty:', assocFieldName);
+        return null;
+    }
+    // If the parent IDs are an array, we need to fetch all the parents
+    var values = Array.isArray(parentIDs) ? parentIDs : [parentIDs];
+    var _a = useListEntity({
+        entityNamespace: otherEntityInfo.namespace.toRaw(),
+        data: {
+            filter: {
+                id: {
+                    op: Operator.IN,
+                    values: values,
+                },
+            },
+        },
+    }), resp = _a.resp, loading = _a.loading, error = _a.error, fetchDone = _a.fetchDone, fetch = _a.fetch;
+    return (React.createElement(ServerResponseWrapper, { error: error || (resp === null || resp === void 0 ? void 0 : resp.error), loading: loading }, (resp === null || resp === void 0 ? void 0 : resp.data) && (React.createElement(DataTable, { data: resp.data.items, title: assoc.name.toCapital() }))));
+};
+var EntityActions = function (props) {
+    var appInfo = useOngokuApp().appInfo;
+    if (!appInfo) {
+        throw new Error('App not loaded');
+    }
+    // For all the actions of the entity, add a button to call the method
+    var actions = props.entityInfo.actions;
+    console.log('[EntityDetail] Entity Actions', actions);
+    var actionButtons = actions.map(function (action) {
+        // Get the method
+        var mthdNs = action.methodNamespace;
+        var method = appInfo.getMethod(mthdNs.toRaw());
+        if (!method) {
+            console.error('[EntityDetail] [EntityActions] Method not found', 'namespace', action.methodNamespace);
+            throw new Error('Method not found');
+        }
+        var api = method.getAPI();
+        if (!api) {
+            console.error('[EntityDetail] [EntityActions] API not found', 'method', method.namespace.method);
+            throw new Error('API not found');
+        }
+        return (React.createElement(Button, { variant: "outline", key: action.name.toRaw(), onClick: function () {
+                console.log('[EntityDetail] [EntityActions] [Button] Calling action', 'action', action.name.toRaw());
+                api.makeAPIRequest({
+                    ID: props.id,
+                }).then(function (resp) {
+                    console.log('[EntityDetail] [EntityActions] [Button] [Response]', 'data', resp.data);
+                    // refresh the page only if the action is successful
+                    if (resp.error) {
+                        console.error('[EntityDetail] [EntityActions] [Button] [Response] Error', 'error', resp.error);
+                        notifications.show({
+                            title: "".concat(action.name.toCapital(), " Action: Failed"),
+                            message: resp.error,
+                            color: 'red',
+                            position: 'bottom-right',
+                        });
+                        return;
+                    }
                     notifications.show({
-                        title: 'Error',
-                        message: "Failed to load entity: ".concat(err instanceof Error ? err.message : String(err)),
-                        color: 'red'
+                        title: "".concat(action.name.toCapital(), " Action: Result"),
+                        message: React.createElement("pre", null, JSON.stringify(resp.data, null, 2)),
+                        position: 'bottom-right',
                     });
-                }
-                finally {
-                    setLoading(false);
-                }
-                return [2 /*return*/];
-            });
-        }); };
-        fetchEntityData();
-    }, [ongokuApp, entityInfo, identifier, shouldFetch]);
-    // Navigation handlers
-    var handleEdit = function () {
-        router.push(getEntityEditPath({ entityInfo: entityInfo, entity: entity }));
-    };
-    var handleAddNew = function () {
-        router.push(getEntityAddPath(entityInfo));
-    };
-    var handleViewList = function () {
-        router.push(getEntityListPath(entityInfo));
-    };
-    var handleChat = function () {
-        router.push(getEntityChatPath(entityInfo));
-    };
-    // Render loading state
-    if (loading || appLoading) {
-        return (React.createElement(SafeMantineProvider, null,
-            React.createElement(Container, { p: "md" },
-                React.createElement(Card, { shadow: "sm", p: "lg", radius: "md", withBorder: true },
-                    React.createElement(Group, { justify: "center", align: "center" },
-                        React.createElement(Loader, { size: "md" }),
-                        React.createElement(Text, null, "Loading entity..."))))));
-    }
-    // Render error state
-    if (error || appError) {
-        return (React.createElement(SafeMantineProvider, null,
-            React.createElement(Container, { p: "md" },
-                React.createElement(Card, { shadow: "sm", p: "lg", radius: "md", withBorder: true },
-                    React.createElement("div", { style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
-                        React.createElement(Title, { order: 3, style: { color: 'red' } }, "Error"),
-                        React.createElement(Text, { style: { color: 'red' } }, (error === null || error === void 0 ? void 0 : error.message) || (appError === null || appError === void 0 ? void 0 : appError.message)),
-                        React.createElement(Button, { onClick: function () { return setShouldFetch(true); }, style: { marginTop: '16px' } }, "Retry"))))));
-    }
-    // Render entity detail view
-    return (React.createElement(SafeMantineProvider, null,
-        React.createElement(Container, { style: { padding: '16px' } },
-            React.createElement("div", { style: { display: 'flex', flexDirection: 'column', gap: '16px' } },
-                React.createElement(Card, { shadow: "sm", style: { padding: '16px', borderRadius: '8px', border: '1px solid #eee' } },
-                    React.createElement("div", { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
-                        React.createElement(Title, { order: 2 },
-                            entityInfo.getNameFriendly(),
-                            " Details"),
-                        React.createElement(ButtonGroup, null,
-                            React.createElement(Button, { style: { display: 'flex', alignItems: 'center', gap: '4px' }, variant: "outline", onClick: handleEdit, disabled: !entity },
-                                React.createElement(FiEdit2, { size: 16 }),
-                                " Edit"),
-                            React.createElement(Button, { style: { display: 'flex', alignItems: 'center', gap: '4px' }, variant: "outline", onClick: handleAddNew },
-                                React.createElement(MdAdd, { size: 16 }),
-                                " Add New"),
-                            React.createElement(Button, { style: { display: 'flex', alignItems: 'center', gap: '4px' }, variant: "outline", onClick: handleViewList },
-                                React.createElement(MdOutlineFormatListBulleted, { size: 16 }),
-                                " List"),
-                            React.createElement(Button, { style: { display: 'flex', alignItems: 'center', gap: '4px' }, variant: "outline", onClick: handleChat },
-                                React.createElement(MdChat, { size: 16 }),
-                                " Chat")))),
-                entity && (React.createElement(Card, { shadow: "sm", style: { padding: '16px', borderRadius: '8px', border: '1px solid #eee' } },
-                    React.createElement(Title, { order: 3, style: { marginBottom: '16px' } }, "Entity Information"),
-                    React.createElement("div", { style: { display: 'flex', flexDirection: 'column', gap: '8px' } },
-                        React.createElement("div", { style: { display: 'flex', gap: '8px' } },
-                            React.createElement(Text, { style: { fontWeight: 700 } }, "ID:"),
-                            React.createElement(Text, null, entity.id)),
-                        Object.entries(entity).map(function (_a) {
-                            var key = _a[0], value = _a[1];
-                            if (key === 'id')
-                                return null;
-                            return (React.createElement("div", { key: key, style: { display: 'flex', gap: '8px' } },
-                                React.createElement(Text, { style: { fontWeight: 700 } },
-                                    key,
-                                    ":"),
-                                React.createElement(Text, null, typeof value === 'object' ? JSON.stringify(value) : String(value))));
-                        }))))))));
+                    props.refetchEntity();
+                });
+            } }, action.name.toCapital()));
+    });
+    return (React.createElement(React.Fragment, null,
+        React.createElement(ButtonGroup, null, actionButtons)));
 };

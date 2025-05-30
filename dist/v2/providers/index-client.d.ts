@@ -1,4 +1,4 @@
-export * from './AppProvider';
+export * from './OngokuAppProvider';
 export * from './UIFrameworkProvider';
 export * from './AuthProvider';
 export * from './OngokuServerProvider';

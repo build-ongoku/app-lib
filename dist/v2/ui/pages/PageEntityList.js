@@ -1,26 +1,27 @@
 'use client';
 import React from 'react';
-import { useApp } from '../../providers/AppProvider';
+import { useOngokuApp } from '../../providers/OngokuAppProvider';
 import { EntityList } from '../components/EntityList';
 import { usePromiseValue } from '../../utils/index-client';
+import { ScreenLoaderV2 } from '../layout/ScreenLoader';
+import { SafeMantineProvider } from '../../providers/SafeMantineProvider';
 export var PageEntityList = function (props) {
     var _a = usePromiseValue(props.params, { serviceSlug: '', entitySlug: '' }), params = _a.value, isLoadingParams = _a.isLoading, errorParams = _a.error;
-    var _b = useApp(), ongokuApp = _b.ongokuApp, isLoadingApp = _b.loading, errorApp = _b.error;
-    if (isLoadingParams || isLoadingApp) {
-        return React.createElement("div", null, "Loading...");
-    }
-    if (errorParams || errorApp) {
-        return React.createElement("div", null,
-            "Error: ",
-            (errorParams === null || errorParams === void 0 ? void 0 : errorParams.message) || (errorApp === null || errorApp === void 0 ? void 0 : errorApp.message));
-    }
-    if (!ongokuApp) {
+    var appInfo = useOngokuApp().appInfo;
+    if (!appInfo) {
         throw new Error('AppInfo not loaded');
     }
-    var entityInfo = ongokuApp.getEntityInfo({ service: params.serviceSlug, entity: params.entitySlug });
+    if (isLoadingParams) {
+        return React.createElement(ScreenLoaderV2, { message: "Loading params..." });
+    }
+    if (errorParams) {
+        throw errorParams;
+    }
+    var entityInfo = appInfo.getEntityInfo({ service: params.serviceSlug, entity: params.entitySlug });
     if (!entityInfo) {
         throw new Error('EntityInfo not found');
     }
     return (React.createElement(React.Fragment, null,
-        React.createElement(EntityList, { entityInfo: entityInfo })));
+        React.createElement(SafeMantineProvider, null,
+            React.createElement(EntityList, { entityInfo: entityInfo }))));
 };

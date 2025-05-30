@@ -1,18 +1,3 @@
-var __extends = (this && this.__extends) || (function () {
-    var extendStatics = function (d, b) {
-        extendStatics = Object.setPrototypeOf ||
-            ({ __proto__: [] } instanceof Array && function (d, b) { d.__proto__ = b; }) ||
-            function (d, b) { for (var p in b) if (Object.prototype.hasOwnProperty.call(b, p)) d[p] = b[p]; };
-        return extendStatics(d, b);
-    };
-    return function (d, b) {
-        if (typeof b !== "function" && b !== null)
-            throw new TypeError("Class extends value " + String(b) + " is not a constructor or null");
-        extendStatics(d, b);
-        function __() { this.constructor = d; }
-        d.prototype = b === null ? Object.create(b) : (__.prototype = b.prototype, new __());
-    };
-})();
 var __assign = (this && this.__assign) || function () {
     __assign = Object.assign || function(t) {
         for (var s, i = 1, n = arguments.length; i < n; i++) {
@@ -28,8 +13,8 @@ import { Name, Namespace, } from "./namespace";
 import { joinURL } from "../utils/api/util";
 import { makeRequest } from "../utils/api/common";
 import { capitalCase } from "change-case";
-var App = /** @class */ (function () {
-    function App(req) {
+var AppInfo = /** @class */ (function () {
+    function AppInfo(req) {
         var _this = this;
         this.services = [];
         this.entityInfos = [];
@@ -73,17 +58,17 @@ var App = /** @class */ (function () {
             _this.methodsMap[elem.namespace.toString()] = elem;
         });
     }
-    App.prototype.getName = function () {
+    AppInfo.prototype.getName = function () {
         return this.name;
     };
-    App.prototype.getNameFriendly = function () {
+    AppInfo.prototype.getNameFriendly = function () {
         return capitalCase(this.name.toCapital());
     };
-    App.prototype.getService = function (nsReq) {
+    AppInfo.prototype.getService = function (nsReq) {
         var ns = new Namespace(nsReq);
         return this.servicesMap[ns.toString()];
     };
-    App.prototype.getEntityInfo = function (nsReq) {
+    AppInfo.prototype.getEntityInfo = function (nsReq) {
         var ns = new Namespace(nsReq);
         var key = ns.toString();
         var ret = this.entitiesMap[ns.toString()];
@@ -92,26 +77,26 @@ var App = /** @class */ (function () {
         }
         return ret;
     };
-    App.prototype.getServiceEntities = function (nsReq) {
+    AppInfo.prototype.getServiceEntities = function (nsReq) {
         var ns = new Namespace(nsReq);
         return this.entityInfos.filter(function (ent) {
             return ent.namespace.service.equal(ns.service);
         });
     };
-    App.prototype.getServiceMethods = function (nsReq) {
+    AppInfo.prototype.getServiceMethods = function (nsReq) {
         var ns = new Namespace(nsReq);
         return this.methods.filter(function (m) { return m.namespace.service.equal(ns.service) && !m.namespace.entity; });
     };
-    App.prototype.getTypeInfo = function (nsReq) {
+    AppInfo.prototype.getTypeInfo = function (nsReq) {
         var ns = new Namespace(nsReq);
         console.debug("[App] [getTypeInfo] [ns]", "namespace", ns.toString(), "typesMap", this.typesMap);
         return this.typesMap[ns.toString()];
     };
-    App.prototype.getEnum = function (nsReq) {
+    AppInfo.prototype.getEnum = function (nsReq) {
         var ns = new Namespace(nsReq);
         return this.enumsMap[ns.toString()];
     };
-    App.prototype.getMethod = function (nsReq) {
+    AppInfo.prototype.getMethod = function (nsReq) {
         var ns = new Namespace(nsReq);
         var searchTerm = ns.toString();
         var mthd = this.methodsMap[searchTerm];
@@ -120,7 +105,7 @@ var App = /** @class */ (function () {
         }
         return mthd;
     };
-    App.prototype.getEntityMethods = function (entNs) {
+    AppInfo.prototype.getEntityMethods = function (entNs) {
         // Loop through all the methods and return the ones that match the entity namespace
         return this.methods.filter(function (m) {
             if (m.namespace.service !== entNs.service) {
@@ -137,9 +122,9 @@ var App = /** @class */ (function () {
             return true;
         });
     };
-    return App;
+    return AppInfo;
 }());
-export { App };
+export { AppInfo };
 var Service = /** @class */ (function () {
     function Service(req) {
         this.namespace = new Namespace(req.namespace);
@@ -488,50 +473,6 @@ export var Operator;
     Operator["IS_NULL"] = "IS_NULL";
     Operator["IS_NOT_NULL"] = "IS_NOT_NULL";
 })(Operator || (Operator = {}));
-/**
- * Ongoku-specific App extension
- */
-var OngokuApp = /** @class */ (function (_super) {
-    __extends(OngokuApp, _super);
-    function OngokuApp(req, config) {
-        var _this = _super.call(this, req) || this;
-        // Additional Ongoku-specific state
-        _this._initialized = false;
-        _this.apiEndpoint = config === null || config === void 0 ? void 0 : config.apiEndpoint;
-        _this.authToken = config === null || config === void 0 ? void 0 : config.authToken;
-        return _this;
-    }
-    Object.defineProperty(OngokuApp.prototype, "isInitialized", {
-        // Getter methods for Ongoku-specific state
-        get: function () {
-            return this._initialized;
-        },
-        enumerable: false,
-        configurable: true
-    });
-    // Setter methods for Ongoku-specific state
-    OngokuApp.prototype.setInitialized = function (value) {
-        this._initialized = value;
-    };
-    // Create a simplified clone for immutability
-    OngokuApp.prototype.clone = function () {
-        var newApp = new OngokuApp({
-            name: this.name,
-            services: [],
-            entityInfos: [],
-            typeInfos: [],
-            enums: [],
-            methods: [],
-        }, {
-            apiEndpoint: this.apiEndpoint,
-            authToken: this.authToken,
-        });
-        newApp.setInitialized(this._initialized);
-        return newApp;
-    };
-    return OngokuApp;
-}(App));
-export { OngokuApp };
 /**
  * Helper to create a default minimal AppReq
  */

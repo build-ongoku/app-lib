@@ -1,5 +1,5 @@
 import { NavLink, Tooltip, Text, Group, Box } from "@mantine/core";
-import { useApp } from "../../providers/index-client";
+import { useOngokuApp } from "../../providers/index-client";
 import { addBaseURL } from "../../utils";
 import { FiExternalLink } from "react-icons/fi";
 import { useAuth } from "../../providers/index-client";
@@ -8,14 +8,14 @@ import { ServerResponseWrapper } from "../components";
 import React from "react";
 export var AppNavBar = function (props) {
     // Get the app
-    var _a = useApp(), ongokuApp = _a.ongokuApp, loading = _a.loading, error = _a.error;
+    var _a = useOngokuApp(), appInfo = _a.appInfo, loading = _a.loading, error = _a.error;
     // Handle loading state
     if (loading) {
         return (React.createElement("div", { style: { padding: "16px", textAlign: "center" } },
             React.createElement(Text, null, "Loading application data...")));
     }
     // Handle error state
-    if (error || !ongokuApp) {
+    if (error || !appInfo) {
         return (React.createElement("div", { style: { padding: "16px" } },
             React.createElement(Text, { color: "red" }, "Error loading application data"),
             React.createElement(Text, { size: "sm", color: "dimmed" }, (error === null || error === void 0 ? void 0 : error.message) || "App not initialized")));
@@ -23,9 +23,9 @@ export var AppNavBar = function (props) {
     return (React.createElement("div", { className: "h-full overflow-y-auto flex flex-col" },
         React.createElement("div", { className: "flex-grow" },
             React.createElement(NavLink, { key: "services", label: "Application" },
-                React.createElement(NavLinksInnerForServices, { appInfo: ongokuApp, svcs: ongokuApp.services.filter(function (svc) { return svc.source !== "mod"; }) })),
+                React.createElement(NavLinksInnerForServices, { appInfo: appInfo, svcs: appInfo.services.filter(function (svc) { return svc.source !== "mod"; }) })),
             React.createElement(NavLink, { key: "services-builtin", label: "Built In" },
-                React.createElement(NavLinksInnerForServices, { appInfo: ongokuApp, svcs: ongokuApp.services.filter(function (svc) { return svc.source === "mod"; }) })),
+                React.createElement(NavLinksInnerForServices, { appInfo: appInfo, svcs: appInfo.services.filter(function (svc) { return svc.source === "mod"; }) })),
             React.createElement(NavLink, { key: "api-docs", target: "_blank", href: addBaseURL("/v2/docs"), label: React.createElement(React.Fragment, null,
                     "API Documentation",
                     " ",
