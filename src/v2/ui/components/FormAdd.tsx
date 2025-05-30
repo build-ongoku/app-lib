@@ -177,20 +177,20 @@ export const GenericDtypeInput = <T extends any>(props: {
         return <GenericDtypeInputRepeated {...props} />
     }
 
-    switch (dtype.kind) {
-        case fieldkind.StringKind:
+    switch (dtype.kind.name) {
+        case fieldkind.StringKind.name:
             return <StringInput label={label} placeholder={defaultPlaceholder} identifier={identifier} initialValue={initialData as string | undefined} form={props.form} />
-        case fieldkind.NumberKind:
+        case fieldkind.NumberKind.name:
             return <NumberInput label={label} placeholder={defaultPlaceholder} identifier={identifier} initialValue={initialData as number | undefined} form={props.form} />
-        case fieldkind.BoolKind:
+        case fieldkind.BoolKind.name:
             return <BooleanInput label={label} placeholder={defaultPlaceholder} identifier={identifier} initialValue={initialData as boolean | undefined} form={props.form} />
-        case fieldkind.DateKind:
+        case fieldkind.DateKind.name:
             return <DateInput label={label} placeholder={defaultPlaceholder} identifier={identifier} initialValue={initialData as Date | undefined} form={props.form} />
-        case fieldkind.TimestampKind:
+        case fieldkind.TimestampKind.name:
             return <TimestampInput label={label} placeholder={defaultPlaceholder} identifier={identifier} initialValue={initialData as Date | undefined} form={props.form} />
-        case fieldkind.IDKind:
+        case fieldkind.IDKind.name:
             return <StringInput label={label} placeholder={defaultPlaceholder} identifier={identifier} initialValue={initialData as ID | undefined} form={props.form} />
-        case fieldkind.ForeignEntityKind:
+        case fieldkind.ForeignEntityKind.name:
             const ns = dtype.namespace
             if (!ns) {
                 console.error('Foreign Entity dtype does not have a reference namespace', dtype)
@@ -207,13 +207,13 @@ export const GenericDtypeInput = <T extends any>(props: {
                     multiple={isRepeated}
                 />
             )
-        case fieldkind.EmailKind:
+        case fieldkind.EmailKind.name:
             return <EmailInput label={label} placeholder={defaultPlaceholder} identifier={identifier} initialValue={initialData as Email | undefined} form={props.form} />
-        case fieldkind.MoneyKind:
+        case fieldkind.MoneyKind.name:
             return <MoneyInput label={label} placeholder={defaultPlaceholder} identifier={identifier} initialValue={initialData as Money | undefined} form={props.form} />
-        case fieldkind.GenericDataKind:
+        case fieldkind.GenericDataKind.name:
             return <GenericDataInput label={label} placeholder={defaultPlaceholder} identifier={identifier} initialValue={initialData} form={props.form} />
-        case fieldkind.EnumKind: {
+        case fieldkind.EnumKind.name: {
             // Get enum values for the field
             const ns = dtype.namespace as IEnumNamespace
             if (!ns) {
@@ -235,7 +235,7 @@ export const GenericDtypeInput = <T extends any>(props: {
             )
         }
 
-        case fieldkind.NestedKind: {
+        case fieldkind.NestedKind.name: {
             // Get the type info for the nested field
             const ns = dtype.namespace as ITypeNamespace
             if (!ns) {
@@ -252,10 +252,10 @@ export const GenericDtypeInput = <T extends any>(props: {
                 </Fieldset>
             )
         }
-        case fieldkind.FileKind:
+        case fieldkind.FileKind.name:
             return <FileInput identifier={identifier} form={props.form} label={label} placeholder={defaultPlaceholder} />
 
-        case fieldkind.ConditionKind:
+        case fieldkind.ConditionKind.name:
             return <DefaultConditionInput identifier={identifier} form={props.form} label={label} placeholder={defaultPlaceholder} />
         default:
             console.warn('Field type not found. Using default input', dtype.kind)
