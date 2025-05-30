@@ -2,9 +2,8 @@
 
 import React from 'react';
 import { Burger, Group, UnstyledButton, Avatar, Text, Menu, rem, Divider } from '@mantine/core';
-import { LogoutLink } from '@kinde-oss/kinde-auth-nextjs';
 import { MdLogout, MdSettings, MdPerson } from 'react-icons/md';
-import { SafeMantineProvider, useUIFramework } from '../../index-client';
+import { SafeMantineProvider, useAuth, useUIFramework } from '../../providers/index-client';
 
 interface HeaderAuthenticatedProps {
   opened: boolean;
@@ -14,6 +13,7 @@ interface HeaderAuthenticatedProps {
 
 export function HeaderAuthenticated({ opened, toggle, user }: HeaderAuthenticatedProps) {
   const {LinkComponent} = useUIFramework();
+  const {LogoutLink} = useAuth();
   return (
     <SafeMantineProvider>
     <Group justify="space-between" h="100%" px="md">
@@ -77,14 +77,14 @@ export function HeaderAuthenticated({ opened, toggle, user }: HeaderAuthenticate
             
             <Divider />
             
-            <LogoutLink>
+            {LogoutLink && <LogoutLink>
               <Menu.Item
                 leftSection={<MdLogout style={{ width: rem(14), height: rem(14) }} />}
                 color="red"
               >
                 Log out
               </Menu.Item>
-            </LogoutLink>
+            </LogoutLink>}
           </Menu.Dropdown>
         </Menu>
       )}

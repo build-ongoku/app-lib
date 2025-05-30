@@ -14,6 +14,14 @@ export interface AuthState {
     logout?: () => void;
     register?: () => void;
     getRawAuthState?: () => any;
+    LogoutLink?: React.FC<{
+        href?: string;
+        children?: React.ReactNode;
+    }>;
+    LoginLink?: React.FC<{
+        href?: string;
+        children?: React.ReactNode;
+    }>;
 }
 export interface AuthUser {
     id: string;

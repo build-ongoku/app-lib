@@ -18,6 +18,9 @@ export interface AuthState {
   register?: () => void;
   // Method to get raw auth state from provider (for advanced cases)
   getRawAuthState?: () => any;
+  // Components
+  LogoutLink?: React.FC<{ href?: string; children?: React.ReactNode }>;
+  LoginLink?: React.FC<{ href?: string; children?: React.ReactNode }>;
 }
 
 export interface AuthUser {
