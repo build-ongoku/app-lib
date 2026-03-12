@@ -96,7 +96,7 @@ interface UseXEntityProps<ReqT = any> extends UseXEntityMakeRequestProps<ReqT> {
  * Add Entity
  * * * * * */
 
-export const useAddEntity = <E extends IEntityMinimal>(props: UseXEntityProps<AddEntityRequestData<E>>): UseMakeRequestResponse<AddEntityRequestData<E>, AddEntityResponseData> => {
+export const useAddEntity = <E extends object>(props: UseXEntityProps<AddEntityRequestData<E>>): UseMakeRequestResponse<AddEntityRequestData<E>, AddEntityResponseData> => {
     // Get the method path to make the request
     const { method, relPath } = getAddEntityMethodAndPath(props.entityNamespace)
 

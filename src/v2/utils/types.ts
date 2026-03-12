@@ -13,7 +13,7 @@ export type RequiredFields<T, K extends keyof T> = T & Required<Pick<T, K>>;
 // // PickAndRequired is a type that takes a type and picks the given keys and makes them required
 // export type PickAndRequired<T, K extends keyof T> = Required<Pick<T, K>>
 
-export type MetaFieldKeys = "id" | "createdAt" | "updatedAt" | "deletedAt";
+export type MetaFieldKeys = "id" | "createdAt" | "updatedAt" | "deletedAt" | "createdByAccountID" | "updatedByAccountID";
 
 export interface MetaFields {
   id: string;
